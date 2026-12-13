@@ -72,6 +72,7 @@ class Autopsy:
     analysis: Analysis
     narrative: str = ""
     model_used: str = ""
+    model_requested: str = ""
     degraded: bool = False
     generated_at: str = field(default_factory=_now)
 
@@ -87,6 +88,7 @@ class Autopsy:
             "input_signals": self.incident.signal_summary(),
             "analysis": self.analysis.to_dict(),
             "narrative_model": self.model_used or "(none -- deterministic only)",
+            "narrative_model_requested": self.model_requested or None,
             "degraded": self.degraded,
         }
         canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
@@ -113,6 +115,7 @@ def investigate(incident: Incident, llm: LLMClient | None = None) -> Autopsy:
         if result is not None:
             autopsy.narrative = result.text
             autopsy.model_used = result.model_used
+            autopsy.model_requested = result.model_requested
             autopsy.degraded = result.degraded
         else:
             autopsy.degraded = True  # LLM was available but every model failed

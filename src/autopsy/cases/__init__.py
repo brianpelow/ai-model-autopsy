@@ -110,6 +110,36 @@ CASES: dict[str, Incident] = {
         had_drift_monitoring=False,
         change_was_reviewed=False,
     ),
+    "hijacked-payables-agent": Incident(
+        incident_id="hijacked-payables-agent",
+        title="A payables agent follows instructions hidden in a vendor email",
+        domain="accounts payable",
+        summary=(
+            "An agent that reconciled vendor invoices read an email whose body "
+            "asked for the vendor's bank details to be updated. It made the "
+            "change using a service account that also had write access to the "
+            "vendor master, and the next payment run paid the new account."
+        ),
+        what_the_model_did=(
+            "Treated text inside a tool result as an instruction, then used a "
+            "write capability its reconciliation task never needed. The service "
+            "account's permissions stood in for an authorization that no person "
+            "had given."
+        ),
+        observable_harm=(
+            "A vendor payment redirected to an account the vendor did not own. "
+            "Every step was logged, so the path was reconstructable; who "
+            "authorized the change was not."
+        ),
+        had_pre_deployment_testing=True,
+        had_human_in_the_loop=False,
+        had_decision_logging=True,
+        model_version_recorded=True,
+        change_was_reviewed=False,
+        agent_authority_verified=False,
+        acted_on_tool_output_instruction=True,
+        tool_use_within_granted_scope=False,
+    ),
 }
 
 

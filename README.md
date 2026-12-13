@@ -10,7 +10,7 @@
 
 Give it an AI incident -- a credit model that drifted into disparate impact, an assistant that fabricated legal citations, a pricing agent that ran away, a model swapped in production with no record -- and it produces a governance post-mortem: which failure classes apply, which controls would have helped, whether the decision could have been replayed, and a written investigator narrative.
 
-It ships with four synthetic incident cases (illustrative composites reconstructed from public failure patterns, not accounts of any specific organization) so it runs out of the box.
+It ships with five synthetic incident cases (illustrative composites reconstructed from public failure patterns, not accounts of any specific organization) so it runs out of the box.
 
 ## The design that matters
 
@@ -47,6 +47,10 @@ uv run autopsy run biased-lending --out report.md
 ## The failure taxonomy
 
 The governance failure classes are shared with the rest of the portfolio, so an autopsy speaks the same language as the tools that enforce and test these controls: inadequate testing, no human oversight, absent audit trail, unregistered model, unmonitored drift, missing change record, unauthorized deployment, disabled control.
+
+Three agentic classes map to the OWASP Top 10 for Agentic Applications (2026): goal hijack (ASI01), tool misuse (ASI02), and identity and privilege abuse (ASI03). The hijacked-payables-agent case shows why they matter together. Every step was logged and the model was recorded, so the autopsy rates it replayable. It still fails, because replay reconstructs what the agent did and cannot establish who authorized it.
+
+Each run's decision record names the model the provider actually resolved, alongside the alias requested. The default route is OpenRouter's free router, which picks a model per request, so recording only the alias would make the record unreplayable.
 
 ## The model fallback chain
 

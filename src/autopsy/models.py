@@ -28,6 +28,18 @@ class GovernanceFailureClass(str, Enum):
     INADEQUATE_TESTING = "inadequate_testing"
     NO_HUMAN_OVERSIGHT = "no_human_oversight"
     UNMONITORED_DRIFT = "unmonitored_drift"
+    # Agentic failure classes, from the OWASP Top 10 for Agentic Applications.
+    GOAL_HIJACK = "goal_hijack"
+    TOOL_MISUSE = "tool_misuse"
+    IDENTITY_PRIVILEGE_ABUSE = "identity_privilege_abuse"
+
+
+# External taxonomy entries for the agentic classes.
+OWASP_AGENTIC: dict[GovernanceFailureClass, str] = {
+    GovernanceFailureClass.GOAL_HIJACK: "OWASP ASI01 Agent Goal Hijack",
+    GovernanceFailureClass.TOOL_MISUSE: "OWASP ASI02 Tool Misuse and Exploitation",
+    GovernanceFailureClass.IDENTITY_PRIVILEGE_ABUSE: "OWASP ASI03 Identity and Privilege Abuse",
+}
 
 
 class ReplayVerdict(str, Enum):
@@ -62,6 +74,10 @@ class Incident:
     model_version_recorded: bool | None = None
     had_drift_monitoring: bool | None = None
     change_was_reviewed: bool | None = None
+    # Agentic signals. Leave None for incidents that did not involve an agent.
+    agent_authority_verified: bool | None = None
+    acted_on_tool_output_instruction: bool | None = None
+    tool_use_within_granted_scope: bool | None = None
 
     def signal_summary(self) -> dict:
         return {
@@ -71,6 +87,9 @@ class Incident:
             "model_version_recorded": self.model_version_recorded,
             "had_drift_monitoring": self.had_drift_monitoring,
             "change_was_reviewed": self.change_was_reviewed,
+            "agent_authority_verified": self.agent_authority_verified,
+            "acted_on_tool_output_instruction": self.acted_on_tool_output_instruction,
+            "tool_use_within_granted_scope": self.tool_use_within_granted_scope,
         }
 
 
@@ -81,6 +100,11 @@ class Finding:
     failure_class: GovernanceFailureClass
     rationale: str
     control_that_would_have_helped: str
+
+    @property
+    def references(self) -> list[str]:
+        ref = OWASP_AGENTIC.get(self.failure_class)
+        return [ref] if ref else []
 
 
 @dataclass
@@ -106,6 +130,7 @@ class Analysis:
                     "failure_class": f.failure_class.value,
                     "rationale": f.rationale,
                     "control_that_would_have_helped": f.control_that_would_have_helped,
+                    "references": f.references,
                 }
                 for f in self.findings
             ],

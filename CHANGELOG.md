@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- Agentic failure classes `goal_hijack`, `tool_misuse` and `identity_privilege_abuse`, mapped to OWASP Agentic ASI01, ASI02 and ASI03. Findings carry the reference in JSON and Markdown output.
+- Incident signals `agent_authority_verified`, `acted_on_tool_output_instruction` and `tool_use_within_granted_scope`. Unknown stays unknown and produces no finding.
+- Synthetic case `hijacked-payables-agent`: replayable, and still unauthorized.
+
+### Changed
+- The decision record names the model the provider resolved, plus the alias requested.
+- The default model chain is `openrouter/free` alone. The two named free models in the old chain were withdrawn.
+
 ## [0.1.0] - 2026-07-25
 
 ### Added
