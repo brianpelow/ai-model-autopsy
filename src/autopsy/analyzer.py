@@ -90,6 +90,39 @@ def _derive_findings(incident: Incident) -> list[Finding]:
             )
         )
 
+    if incident.agent_authority_verified is False:
+        findings.append(
+            Finding(
+                FC.IDENTITY_PRIVILEGE_ABUSE,
+                "The agent acted on authority it asserted or inherited, and nothing "
+                "verified that an accountable principal had granted it.",
+                "Verification of the acting principal and its delegated scope before "
+                "any consequential action.",
+            )
+        )
+
+    if incident.acted_on_tool_output_instruction is True:
+        findings.append(
+            Finding(
+                FC.GOAL_HIJACK,
+                "The agent followed an instruction that arrived in a tool result, so "
+                "the action served a goal that no principal delegated.",
+                "Treating tool output as data, and checking consequential actions "
+                "against the task the principal actually delegated.",
+            )
+        )
+
+    if incident.tool_use_within_granted_scope is False:
+        findings.append(
+            Finding(
+                FC.TOOL_MISUSE,
+                "The agent used a tool beyond the scope its task required, turning a "
+                "legitimate capability into the path for the harm.",
+                "Least-agency tool grants scoped to the task, with consequential tool "
+                "calls gated separately.",
+            )
+        )
+
     return findings
 
 

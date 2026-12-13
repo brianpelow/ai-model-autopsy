@@ -24,14 +24,11 @@ import httpx
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# Ordered fallback chain. These are free, tool-capable models as of build time;
-# because free status changes, the chain exists precisely so one going away is
-# survivable rather than fatal. Update as availability shifts.
-DEFAULT_MODEL_CHAIN: tuple[str, ...] = (
-    "qwen/qwen3-coder:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "openrouter/free",
-)
+# Ordered fallback chain. Named free models were withdrawn without notice in
+# 2026, so the default is OpenRouter's free router. It resolves to a different
+# model per request, which is why every result records the model the provider
+# reports it actually used, not only the alias requested.
+DEFAULT_MODEL_CHAIN: tuple[str, ...] = ("openrouter/free",)
 
 
 @dataclass
@@ -39,8 +36,9 @@ class LLMResult:
     """The outcome of a generation attempt."""
 
     text: str
-    model_used: str
+    model_used: str  # the model the provider reports it resolved to
     attempts: int
+    model_requested: str = ""
     degraded: bool = False  # True if we fell back or failed entirely
 
 
@@ -82,13 +80,14 @@ class LLMClient:
         for index, model in enumerate(self._chain):
             attempts += 1
             try:
-                text = self._call(model, system, user)
+                text, resolved = self._call(model, system, user)
                 if text:
                     return LLMResult(
                         text=_strip_think(text),
-                        model_used=model,
+                        model_used=resolved or model,
                         attempts=attempts,
                         degraded=index > 0,
+                        model_requested=model,
                     )
             except Exception:
                 # Rate limit, provider error, model gone -- try the next one.
@@ -96,7 +95,8 @@ class LLMClient:
 
         return None
 
-    def _call(self, model: str, system: str, user: str) -> str:
+    def _call(self, model: str, system: str, user: str) -> tuple[str, str]:
+        """Return the generated text and the model the provider resolved to."""
         payload = {
             "model": model,
             "messages": [
@@ -115,4 +115,4 @@ class LLMClient:
                 resp.raise_for_status()
                 data = resp.json()
 
-        return data["choices"][0]["message"]["content"]
+        return data["choices"][0]["message"]["content"], data.get("model", "")

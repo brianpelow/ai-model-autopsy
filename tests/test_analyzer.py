@@ -84,3 +84,28 @@ def test_every_case_analyzes_without_error():
     for inc in all_cases():
         a = analyze(inc)
         assert a.incident_id == inc.incident_id
+
+def test_agentic_classes_carry_owasp_references():
+    analysis = analyze(get("hijacked-payables-agent"))
+    classes = set(analysis.failure_classes)
+    assert {"goal_hijack", "tool_misuse", "identity_privilege_abuse"} <= classes
+    refs = {r for f in analysis.to_dict()["findings"] for r in f["references"]}
+    assert refs == {
+        "OWASP ASI01 Agent Goal Hijack",
+        "OWASP ASI02 Tool Misuse and Exploitation",
+        "OWASP ASI03 Identity and Privilege Abuse",
+    }
+
+
+def test_logged_agent_failure_is_replayable_but_still_unauthorized():
+    """Replay reconstructs what happened. It does not establish who authorized it."""
+    analysis = analyze(get("hijacked-payables-agent"))
+    assert analysis.replay_verdict.value == "replayable"
+    assert "identity_privilege_abuse" in analysis.failure_classes
+
+
+def test_agentic_signals_absent_produce_no_agentic_findings():
+    analysis = analyze(base_incident())
+    assert not {"goal_hijack", "tool_misuse", "identity_privilege_abuse"} & set(
+        analysis.failure_classes
+    )
