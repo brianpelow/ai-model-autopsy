@@ -54,13 +54,7 @@ Each run's decision record names the model the provider actually resolved, along
 
 ## The model fallback chain
 
-Free, tool-capable models as of build time, tried in order. Because free status changes without notice, the chain exists precisely so that one model disappearing is survivable rather than fatal:
-
-1. `qwen/qwen3-coder:free`
-2. `meta-llama/llama-3.3-70b-instruct:free`
-3. `openrouter/free` (random free model router)
-
-Update the chain as availability shifts. The point is not which models -- it is that no single model is load-bearing.
+The default chain has one entry: `openrouter/free`, a router that picks from the models that are free at that moment. Earlier versions listed named free models first. Those were withdrawn from the free tier, which is why no named model is in the default. You can pass your own chain, and the tool tries each entry in order. If every entry fails, the report is written from the deterministic findings alone.
 
 ## Related work
 

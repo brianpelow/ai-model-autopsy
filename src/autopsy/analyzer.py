@@ -143,13 +143,30 @@ def _derive_replay_verdict(incident: Incident, findings: list[Finding]) -> tuple
                 "elsewhere."
             ),
         )
+    unknown = incident.had_decision_logging is None or incident.model_version_recorded is None
     if has_logging or has_model_id:
         missing = "the model version" if has_logging else "the decision log"
+        if unknown:
+            return (
+                ReplayVerdict.PARTIALLY_REPLAYABLE,
+                (
+                    f"Some evidence exists, but nothing establishes that {missing} was "
+                    "kept, so only a partial reconstruction can be assumed."
+                ),
+            )
         return (
             ReplayVerdict.PARTIALLY_REPLAYABLE,
             (
                 f"Some evidence exists, but {missing} is absent, so the decision "
                 "path can only be partially reconstructed."
+            ),
+        )
+    if unknown:
+        return (
+            ReplayVerdict.UNREPLAYABLE,
+            (
+                "Nothing establishes that decisions or the model version were recorded. "
+                "Until that evidence is produced, the decision path cannot be reconstructed."
             ),
         )
     return (
